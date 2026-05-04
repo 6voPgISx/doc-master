@@ -1,0 +1,20 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "Sm4PVG9WoxcIPDXY2zYTV"
+uri = "file://docs/要求仕様書.md"
+type = "text"
+title = "要求仕様書"
+
+[[outputs]]
+id = "MUtcnAHQBtdMNkYVP_K9L"
+uri = "file://docs/機能設計書.md"
+type = "text"
+title = "機能設計書"
+
+[[outputs]]
+id = "no9qcs9O5uExFgKNfSNLj"
+uri = "file://docs/テスト仕様書.md"
+type = "text"
+title = "テスト仕様書"
