@@ -6,13 +6,12 @@ import { tmpdir } from "os";
 import path from "path";
 import { randomUUID } from "crypto";
 import { ConvertUrlBody } from "@workspace/api-zod";
-import { openai } from "@workspace/integrations-openai-ai-server";
 
 const router = Router();
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 50 * 1024 * 1024 },
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB
 });
 
 function runMarkitdown(input: string, isUrl: boolean): Promise<string> {
@@ -22,48 +21,30 @@ function runMarkitdown(input: string, isUrl: boolean): Promise<string> {
       : ["-c", `python3 -c "from markitdown import MarkItDown; md = MarkItDown(); result = md.convert_local('${input.replace(/'/g, "\\'")}'); print(result.text_content)"`];
 
     const proc = spawn("bash", args);
+
     let stdout = "";
     let stderr = "";
 
-    proc.stdout.on("data", (data: Buffer) => { stdout += data.toString(); });
-    proc.stderr.on("data", (data: Buffer) => { stderr += data.toString(); });
-    proc.on("close", (code) => {
-      if (code === 0) resolve(stdout);
-      else reject(new Error(stderr || `markitdown exited with code ${code}`));
+    proc.stdout.on("data", (data: Buffer) => {
+      stdout += data.toString();
     });
-    proc.on("error", (err) => reject(err));
+
+    proc.stderr.on("data", (data: Buffer) => {
+      stderr += data.toString();
+    });
+
+    proc.on("close", (code) => {
+      if (code === 0) {
+        resolve(stdout);
+      } else {
+        reject(new Error(stderr || `markitdown exited with code ${code}`));
+      }
+    });
+
+    proc.on("error", (err) => {
+      reject(err);
+    });
   });
-}
-
-async function polishMarkdown(raw: string): Promise<string> {
-  const response = await openai.chat.completions.create({
-    model: "gpt-5.4",
-    max_completion_tokens: 8192,
-    messages: [
-      {
-        role: "system",
-        content: `You are a Markdown formatting specialist. Your task is to clean up and properly structure raw text that was extracted from a document.
-
-Rules:
-- Fix heading hierarchy (# ## ### etc.) based on the document structure
-- Remove duplicate or excessive blank lines (max one blank line between sections)
-- Preserve all meaningful content — do NOT summarize or omit anything
-- Properly format lists (- or 1. 2. 3.)
-- Preserve tables in proper Markdown table format
-- Wrap code blocks in triple backticks with appropriate language hints
-- Remove page headers/footers, watermarks, or extraction artifacts
-- Normalize inconsistent spacing and indentation
-- Keep links in [text](url) format
-- Output ONLY the cleaned Markdown — no explanations, no preamble`,
-      },
-      {
-        role: "user",
-        content: `Please clean up and properly format the following extracted text as valid Markdown:\n\n${raw}`,
-      },
-    ],
-  });
-
-  return response.choices[0]?.message?.content ?? raw;
 }
 
 function suggestFilename(originalName: string): string {
@@ -91,8 +72,7 @@ router.post(
 
     try {
       await writeFile(tmpPath, req.file.buffer);
-      const raw = await runMarkitdown(tmpPath, false);
-      const markdown = await polishMarkdown(raw.trim());
+      const markdown = await runMarkitdown(tmpPath, false);
       res.json({
         markdown: markdown.trim(),
         filename: suggestFilename(originalName.replace(/\.[^.]+$/, "")),
@@ -122,8 +102,7 @@ router.post("/convert/url", async (req: Request, res: Response) => {
   const { url } = parsed.data;
 
   try {
-    const raw = await runMarkitdown(url, true);
-    const markdown = await polishMarkdown(raw.trim());
+    const markdown = await runMarkitdown(url, true);
     res.json({
       markdown: markdown.trim(),
       filename: suggestFilename(url),
