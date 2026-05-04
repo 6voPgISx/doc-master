@@ -60,7 +60,7 @@ function runMarkitdown(input: string, isUrl: boolean): Promise<string> {
 
 async function polishMarkdown(raw: string): Promise<string> {
   const response = await openai.chat.completions.create({
-    model: "gpt-4.5-preview",
+    model: "gpt-5.5",
     max_completion_tokens: 8192,
     messages: [
       {
