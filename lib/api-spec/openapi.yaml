@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: convert
+    description: Document conversion operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /convert/url:
+    post:
+      operationId: convertUrl
+      tags: [convert]
+      summary: Convert URL content to Markdown
+      description: Fetches content from a URL (including YouTube) and converts it to Markdown
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConvertUrlBody"
+      responses:
+        "200":
+          description: Conversion successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversionResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Conversion failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +69,37 @@ components:
       required:
         - status
 
+    ConvertUrlBody:
+      type: object
+      properties:
+        url:
+          type: string
+          description: The URL to convert (web page, YouTube, etc.)
+      required:
+        - url
+
+    ConversionResult:
+      type: object
+      properties:
+        markdown:
+          type: string
+          description: The converted Markdown content
+        filename:
+          type: string
+          description: Suggested filename for the markdown file
+        originalName:
+          type: string
+          description: Original file or URL name
+      required:
+        - markdown
+        - filename
+        - originalName
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message
+      required:
+        - error

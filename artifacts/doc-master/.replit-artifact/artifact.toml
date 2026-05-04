@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "ドキュメントマスター"
+version = "1.0.0"
+id = "artifacts/doc-master"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19631
+
+[services.development]
+run = "pnpm --filter @workspace/doc-master run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/doc-master", "run", "build" ]
+publicDir = "artifacts/doc-master/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19631"
+BASE_PATH = "/"

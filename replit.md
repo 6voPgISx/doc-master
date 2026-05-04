@@ -25,3 +25,21 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Artifacts
+
+### ドキュメントマスター (`artifacts/doc-master`)
+- React + Vite frontend at `/`
+- Japanese-language UI for converting office documents and URLs to Markdown
+- Drag & drop file upload + URL input mode
+- Supported formats: PDF, Word, PowerPoint, Excel, HTML, YouTube, web URLs
+
+### API Server (`artifacts/api-server`)
+- Express 5 backend at `/api`
+- `POST /api/convert/file` — multipart file upload → Markdown (via markitdown Python library)
+- `POST /api/convert/url` — URL/YouTube → Markdown (via markitdown Python library)
+- Uses Python `markitdown[all]` (pip-installed) via child_process subprocess
+
+## Notes on Codegen
+
+The `lib/api-zod/src/index.ts` only exports from `./generated/api` (not `./generated/types`) to avoid name collisions between Zod schemas and TypeScript types when both have the same export name. After running codegen, this file is regenerated with both exports — manually remove the `./generated/types` line to fix the collision.

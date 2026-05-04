@@ -14,3 +14,17 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Fetches content from a URL (including YouTube) and converts it to Markdown
+ * @summary Convert URL content to Markdown
+ */
+export const ConvertUrlBody = zod.object({
+  url: zod.string().describe("The URL to convert (web page, YouTube, etc.)"),
+});
+
+export const ConvertUrlResponse = zod.object({
+  markdown: zod.string().describe("The converted Markdown content"),
+  filename: zod.string().describe("Suggested filename for the markdown file"),
+  originalName: zod.string().describe("Original file or URL name"),
+});

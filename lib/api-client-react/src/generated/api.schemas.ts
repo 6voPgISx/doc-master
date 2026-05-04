@@ -8,3 +8,22 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ConvertUrlBody {
+  /** The URL to convert (web page, YouTube, etc.) */
+  url: string;
+}
+
+export interface ConversionResult {
+  /** The converted Markdown content */
+  markdown: string;
+  /** Suggested filename for the markdown file */
+  filename: string;
+  /** Original file or URL name */
+  originalName: string;
+}
+
+export interface ErrorResponse {
+  /** Error message */
+  error: string;
+}

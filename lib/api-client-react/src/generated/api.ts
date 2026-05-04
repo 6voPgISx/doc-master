@@ -5,18 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ConversionResult,
+  ConvertUrlBody,
+  ErrorResponse,
+  HealthStatus,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +107,90 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Fetches content from a URL (including YouTube) and converts it to Markdown
+ * @summary Convert URL content to Markdown
+ */
+export const getConvertUrlUrl = () => {
+  return `/api/convert/url`;
+};
+
+export const convertUrl = async (
+  convertUrlBody: ConvertUrlBody,
+  options?: RequestInit,
+): Promise<ConversionResult> => {
+  return customFetch<ConversionResult>(getConvertUrlUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(convertUrlBody),
+  });
+};
+
+export const getConvertUrlMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof convertUrl>>,
+    TError,
+    { data: BodyType<ConvertUrlBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof convertUrl>>,
+  TError,
+  { data: BodyType<ConvertUrlBody> },
+  TContext
+> => {
+  const mutationKey = ["convertUrl"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof convertUrl>>,
+    { data: BodyType<ConvertUrlBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return convertUrl(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConvertUrlMutationResult = NonNullable<
+  Awaited<ReturnType<typeof convertUrl>>
+>;
+export type ConvertUrlMutationBody = BodyType<ConvertUrlBody>;
+export type ConvertUrlMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Convert URL content to Markdown
+ */
+export const useConvertUrl = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof convertUrl>>,
+    TError,
+    { data: BodyType<ConvertUrlBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof convertUrl>>,
+  TError,
+  { data: BodyType<ConvertUrlBody> },
+  TContext
+> => {
+  return useMutation(getConvertUrlMutationOptions(options));
+};
