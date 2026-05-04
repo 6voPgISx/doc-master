@@ -6,8 +6,13 @@ import { tmpdir } from "os";
 import path from "path";
 import { randomUUID } from "crypto";
 import { ConvertUrlBody } from "@workspace/api-zod";
+import OpenAI from "openai";
 
 const router = Router();
+
+const openai = new OpenAI({
+  apiKey: process.env["OPENAI_API_KEY"],
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -17,8 +22,14 @@ const upload = multer({
 function runMarkitdown(input: string, isUrl: boolean): Promise<string> {
   return new Promise((resolve, reject) => {
     const args = isUrl
-      ? ["-c", `python3 -c "from markitdown import MarkItDown; md = MarkItDown(); result = md.convert('${input.replace(/'/g, "\\'")}'); print(result.text_content)"`]
-      : ["-c", `python3 -c "from markitdown import MarkItDown; md = MarkItDown(); result = md.convert_local('${input.replace(/'/g, "\\'")}'); print(result.text_content)"`];
+      ? [
+          "-c",
+          `python3 -c "from markitdown import MarkItDown; md = MarkItDown(); result = md.convert('${input.replace(/'/g, "\\'")}'); print(result.text_content)"`,
+        ]
+      : [
+          "-c",
+          `python3 -c "from markitdown import MarkItDown; md = MarkItDown(); result = md.convert_local('${input.replace(/'/g, "\\'")}'); print(result.text_content)"`,
+        ];
 
     const proc = spawn("bash", args);
 
@@ -47,6 +58,36 @@ function runMarkitdown(input: string, isUrl: boolean): Promise<string> {
   });
 }
 
+async function polishMarkdown(raw: string): Promise<string> {
+  const response = await openai.chat.completions.create({
+    model: "gpt-4.5-preview",
+    max_completion_tokens: 8192,
+    messages: [
+      {
+        role: "system",
+        content: `You are a Markdown formatting specialist. Your job is to take raw text that was extracted from a document and reformat it into clean, well-structured Markdown.
+
+Rules:
+- Preserve ALL original content — do not add, remove, or summarize any information
+- Remove excessive blank lines (max 1 blank line between sections)
+- Fix heading hierarchy: use # for top-level title, ## for sections, ### for subsections
+- Format lists properly (- for unordered, 1. for ordered)
+- Format tables using proper Markdown table syntax if tabular data exists
+- Format code blocks with appropriate language hints if code is present
+- Bold important terms or labels where appropriate
+- Remove artifact characters, page numbers, headers/footers that are repeated noise
+- Output ONLY the formatted Markdown — no preamble, no explanation`,
+      },
+      {
+        role: "user",
+        content: raw,
+      },
+    ],
+  });
+
+  return response.choices[0]?.message?.content ?? raw;
+}
+
 function suggestFilename(originalName: string): string {
   const base = originalName
     .replace(/^https?:\/\//, "")
@@ -72,7 +113,8 @@ router.post(
 
     try {
       await writeFile(tmpPath, req.file.buffer);
-      const markdown = await runMarkitdown(tmpPath, false);
+      const rawMarkdown = await runMarkitdown(tmpPath, false);
+      const markdown = await polishMarkdown(rawMarkdown.trim());
       res.json({
         markdown: markdown.trim(),
         filename: suggestFilename(originalName.replace(/\.[^.]+$/, "")),
@@ -102,7 +144,8 @@ router.post("/convert/url", async (req: Request, res: Response) => {
   const { url } = parsed.data;
 
   try {
-    const markdown = await runMarkitdown(url, true);
+    const rawMarkdown = await runMarkitdown(url, true);
+    const markdown = await polishMarkdown(rawMarkdown.trim());
     res.json({
       markdown: markdown.trim(),
       filename: suggestFilename(url),
