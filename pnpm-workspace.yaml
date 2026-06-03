@@ -158,3 +158,23 @@ overrides:
   # drizzle-kit uses esbuild internally on an older version that's vulnerable, this overrides it
   "@esbuild-kit/esm-loader": "npm:tsx@^4.21.0"
   esbuild: "0.27.3"
+
+  # ── Security patches ──────────────────────────────────────────────────────
+  # GHSA-c2c7-rcm5-vvqj / GHSA-3v7f-55p6-f55p: picomatch ReDoS + method injection
+  # Two independent major-version ranges are in use, so use path-targeted overrides.
+  "micromatch>picomatch": "2.3.2"
+  "vite>picomatch": "4.0.4"
+  # GHSA-j3q9-mxjg-w52f / GHSA-27v5-c462-wpq7: path-to-regexp DoS (express>router)
+  "path-to-regexp": "8.4.2"
+  # GHSA-q3j6-qgpj-74h6 / GHSA-v39h-62p7-jpjc: fast-uri path-traversal + host confusion
+  "fast-uri": "3.1.2"
+  # GHSA-r5fr-rjxr-66jc / GHSA-f23m-r3pf-42rh: lodash code injection + prototype pollution
+  "lodash": "4.18.1"
+  # GHSA-48c2-rrv3-qjmp: yaml stack overflow on deeply-nested collections (vite dep)
+  "yaml": "2.9.0"
+  # GHSA-f886-m6hf-6m8v: brace-expansion ReDoS (minimatch dep in orval>typedoc)
+  "minimatch>brace-expansion": "2.1.1"
+  # GHSA-q8mj-m7cp-5q26: qs DoS on null entries with encodeValuesOnly (express dep)
+  "qs": "6.15.2"
+  # GHSA-qx2v-qp2m-jg93: postcss XSS via unescaped </style> (vite dep)
+  "postcss": "8.5.15"
