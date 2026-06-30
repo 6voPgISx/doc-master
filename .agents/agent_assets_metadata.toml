@@ -18,3 +18,9 @@ id = "no9qcs9O5uExFgKNfSNLj"
 uri = "file://docs/テスト仕様書.md"
 type = "text"
 title = "テスト仕様書"
+
+[[outputs]]
+id = "aZBE3MoDF8n_JnbpC9kcE"
+uri = "file://LOCAL_SETUP.md"
+type = "text"
+title = "ローカル起動手順書"
